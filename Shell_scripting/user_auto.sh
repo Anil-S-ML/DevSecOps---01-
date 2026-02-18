@@ -1,42 +1,29 @@
-#check if user already exist in the system 
-#generate random password for the user
-#add user to the system with the generated password
-#expire the password after 30 days
-#make sure user has sudo permissions 
-
-#!/bin/bash
 #!/bin/bash
 
-USERNAME="$1"
-
-# Check if exactly one argument is passed
-if [ "$#" -ne 1 ]; then
-    echo "You have given $# arguments. Please provide exactly one argument (username)."
+# Check if at least one argument is provided
+if [ "$#" -eq 0 ]; then
+    echo "Please provide at least one username"
     exit 1
 fi
 
-# Check if user already exists
-if id "$USERNAME" &>/dev/null; then
-    echo "User $USERNAME already exists in the system"
-    exit 0
-fi
+# Loop through all arguments
+for USERNAME in "$@"
+do
+    if id "$USERNAME" &>/dev/null; then
+        echo "User $USERNAME already exists"
+    else
+        echo "Creating user $USERNAME..."
 
-echo "Creating user $USERNAME..."
+        sudo useradd -m -s /bin/bash "$USERNAME"
+        sudo usermod -aG sudo "$USERNAME"
 
-# Create user with home directory and bash shell
-sudo useradd -m -s /bin/bash "$USERNAME"
+        SPEC=$(echo '!@#$%^&*()_+=' | fold -w1 | shuf | head -n1)
+        PASSWORD="India@${RANDOM}${SPEC}"
 
-# Add user to sudo group
-sudo usermod -aG sudo "$USERNAME"
+        echo "${USERNAME}:${PASSWORD}" | sudo chpasswd
 
-# Generate random special character
-SPEC=$(echo '!@#$%^&*()_+=' | fold -w1 | shuf | head -n1)
-
-# Generate password
-PASSWORD="India@${RANDOM}${SPEC}"
-
-# Set password
-echo "${USERNAME}:${PASSWORD}" | sudo chpasswd
-
-echo "User $USERNAME created successfully!"
-echo "Generated Password: $PASSWORD"
+        echo "User $USERNAME created successfully"
+        echo "Password: $PASSWORD"
+        echo "----------------------------"
+    fi
+done
